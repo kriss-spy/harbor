@@ -1143,12 +1143,14 @@ export function PortfolioDialog({
                 (kind === "import" && !repoSelection.size)
               }
             >
-              <Loader2
-                className={busy ? "submit-spinner spin" : "submit-spinner"}
-                data-busy={busy || undefined}
-                size={14}
-                aria-hidden="true"
-              />
+              {kind !== "filters" && (
+                <Loader2
+                  className={busy ? "submit-spinner spin" : "submit-spinner"}
+                  data-busy={busy || undefined}
+                  size={14}
+                  aria-hidden="true"
+                />
+              )}
               {
                 {
                   new: "Create project",
