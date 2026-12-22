@@ -32,7 +32,7 @@ export function T3Launch({
   }
   return (
     <details className="t3-launch">
-      <summary>T3 Code</summary>
+      <summary>Open project in T3 Code</summary>
       {!connection ? (
         <form
           onSubmit={(e) => {
@@ -41,11 +41,8 @@ export function T3Launch({
             const port = String(form.get("port")),
               key = String(form.get("pairing"));
             void run(async () => {
-              const { host, locationId, capabilities } = await companionRequest(
-                port,
-                key,
-                "status",
-              );
+              const { host, locationId, capabilities, t3EnvironmentId } =
+                await companionRequest(port, key, "status");
               if (!capabilities.includes("t3"))
                 throw new Error("Enable the t3 capability on this companion.");
               if (
@@ -53,6 +50,14 @@ export function T3Launch({
               )
                 throw new Error(
                   "No checkout for this project on the paired host.",
+                );
+              const target = locations.find((l) => l.id === locationId);
+              if (
+                target?.t3EnvironmentId &&
+                target.t3EnvironmentId !== t3EnvironmentId
+              )
+                throw new Error(
+                  "T3 Code environment mismatch. Check the environment ID and connect the matching companion.",
                 );
               setConnection({ host, locationId, key, port });
             });

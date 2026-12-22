@@ -54,6 +54,7 @@ function VideoEmbed({ url, title }: { url: string; title: string }) {
     async function resolvePart() {
       const player = new URL(url);
       const query = new URLSearchParams(player.search);
+      player.searchParams.set("danmaku", "0");
       query.delete("autoplay");
       try {
         const response = await fetch(`/api/bilibili/part?${query}`, {
@@ -224,8 +225,17 @@ function ResourceCard({
       </div>
       {previewing && preview && (
         <div className="resource-video-preview" id={previewId}>
+          {detected?.provider === "Bilibili" && (
+            <p className="bilibili-options">
+              <a href={detected.url} target="_blank" rel="noopener noreferrer">
+                Open on Bilibili for sign-in and quality options{" "}
+                <ArrowUpRight size={12} />
+              </a>
+            </p>
+          )}
           {preview.type === "embed" ? (
             <VideoEmbed
+              key={preview.url}
               url={preview.url}
               title={`${resource.name} video player`}
             />
@@ -238,16 +248,18 @@ function ResourceCard({
               onError={() => setFailed(true)}
             />
           )}
-          <p>
-            {failed
-              ? "This video could not be played. "
-              : "If playback is unavailable, "}
-            <a href={detected?.url} target="_blank" rel="noopener noreferrer">
-              open the original video
-              <ArrowUpRight size={12} />
-            </a>
-            .
-          </p>
+          {detected?.provider !== "Bilibili" && (
+            <p>
+              {failed
+                ? "This video could not be played. "
+                : "If playback is unavailable, "}
+              <a href={detected?.url} target="_blank" rel="noopener noreferrer">
+                open the original video
+                <ArrowUpRight size={12} />
+              </a>
+              .
+            </p>
+          )}
         </div>
       )}
     </article>

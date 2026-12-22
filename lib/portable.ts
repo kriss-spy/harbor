@@ -158,6 +158,12 @@ export const portableInput = z.object({
         hostname: z.string(),
         os: z.string(),
         connection: z.string(),
+        t3EnvironmentId: z
+          .string()
+          .trim()
+          .max(128)
+          .regex(/^[a-zA-Z0-9_-]*$/)
+          .optional(),
       }),
     )
     .max(10000),

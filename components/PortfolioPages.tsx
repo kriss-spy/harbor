@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { states, derived, type Project, type Location } from "@/lib/domain";
 import {
+  distributionProviders,
   downloadSourcesFor,
   providerNames,
   sourceKey,
@@ -20,7 +21,7 @@ import {
 } from "@/lib/distribution-downloads";
 import { ProjectIcon } from "./ProjectIcon";
 import { Select } from "./Select";
-import { dailySeries } from "@/lib/insights";
+import { dailySeries, snapshotSeries } from "@/lib/insights";
 
 type Open = (id: string, tab?: string, source?: string) => void;
 function Find({
@@ -168,7 +169,6 @@ function packagesFor(projects: Project[]) {
   >();
   for (const p of projects)
     for (const source of downloadSourcesFor(p)) {
-      if (source.provider !== "npm" && source.provider !== "pypi") continue;
       const key = sourceKey(source);
       const item = rows.get(key) ?? {
         source,
@@ -222,8 +222,11 @@ export function Packages({
           onChange={(e) => filter(e.target.value)}
         >
           <option value="">All registries</option>
-          <option value="npm">npm</option>
-          <option value="pypi">PyPI</option>
+          {distributionProviders.map((id) => (
+            <option key={id} value={id}>
+              {providerNames[id]}
+            </option>
+          ))}
         </Select>
         <Select
           aria-label="Package project"
@@ -261,9 +264,14 @@ export function Packages({
               ))}
             </div>
             <div>
-              {stats?.period ? (
+              {stats?.total != null ? (
                 <>
-                  {stats.period.count.toLocaleString()} downloads
+                  {stats.total.toLocaleString()} {stats.unit}
+                  <small>All time</small>
+                </>
+              ) : stats?.period ? (
+                <>
+                  {stats.period.count.toLocaleString()} {stats.unit}
                   <small>
                     {stats.period.start} – {stats.period.end}
                   </small>
@@ -285,7 +293,7 @@ export function Packages({
           <p className="quiet">
             {rows.length
               ? "No matches"
-              : "Add an npm or PyPI source in project Tracking."}
+              : "Add a download source in project Tracking."}
           </p>
         )}
       </div>
@@ -322,7 +330,7 @@ function savedFilters(key: string) {
     return {
       metric: metrics.find((m) => m === metric),
       range: ranges.find((n) => n === Number(range)),
-      registry: registry === "npm" || registry === "pypi" ? registry : "",
+      registry: distributionProviders.find((id) => id === registry) ?? "",
     };
   } catch {
     return {};
@@ -345,7 +353,7 @@ export function Insights({
   const [range, setRange] = useState(saved.range ?? 30);
   const [metric, setMetric] = useState(
     saved.metric ??
-      (packages.some((r) => r.stats?.daily.length)
+      (packages.some((r) => r.stats?.daily.length || r.stats?.total != null)
         ? "Downloads"
         : "Last worked"),
   );
@@ -358,9 +366,18 @@ export function Insights({
     }
   }, [storageKey, metric, range, registry]);
   const downloads = metric === "Downloads";
-  const rows = packages.filter(
+  const filtered = packages.filter(
     (r) => !registry || r.source.provider === registry,
   );
+  const daily = (r: (typeof packages)[number]) =>
+    r.source.provider === "npm" || r.source.provider === "pypi";
+  const rows = filtered.filter(daily);
+  const snapshots = filtered.filter((r) => !daily(r));
+  const [chosen, choose] = useState("");
+  const snapshot =
+    downloads && !rows.length
+      ? (snapshots.find((r) => sourceKey(r.source) === chosen) ?? snapshots[0])
+      : undefined;
   const portfolio = projects.map((p) => ({ p, ...derived(p, days) }));
   const dated = portfolio.map((item) => ({
     ...item,
@@ -375,9 +392,11 @@ export function Insights({
   const sources = downloads ? rows.map((r) => r.stats?.daily ?? []) : [];
   const now = new Date();
   const { points, rows: series } = dailySeries(sources, range, !downloads, now);
-  const data = downloads
-    ? points
-    : points.map(({ date }) => ({ date, count: counts.get(date) ?? 0 }));
+  const data = snapshot
+    ? snapshotSeries(snapshot.stats?.history ?? [], range, now).points
+    : downloads
+      ? points
+      : points.map(({ date }) => ({ date, count: counts.get(date) ?? 0 }));
   const recent = dated
     .filter(
       ({ date }) => date && date >= data[0].date && date <= data.at(-1)!.date,
@@ -407,7 +426,7 @@ export function Insights({
     : metric === "Projects added"
       ? previous.points.reduce((sum, r) => sum + (counts.get(r.date) ?? 0), 0)
       : null;
-  const failed = rows.filter((r) => r.stats?.status === "failed").length;
+  const failed = filtered.filter((r) => r.stats?.status === "failed").length;
   return (
     <>
       <div className="page-heading">
@@ -436,8 +455,11 @@ export function Insights({
                 onChange={(e) => setRegistry(e.target.value)}
               >
                 <option value="">All registries</option>
-                <option value="npm">npm</option>
-                <option value="pypi">PyPI</option>
+                {distributionProviders.map((id) => (
+                  <option key={id} value={id}>
+                    {providerNames[id]}
+                  </option>
+                ))}
               </Select>
             )}
             <div
@@ -458,40 +480,82 @@ export function Insights({
           </div>
           <div className="analysis-top">
             <section className="trend">
-              <h2>
-                {downloads
-                  ? "Package downloads"
-                  : metric === "Last worked"
-                    ? "Projects by latest work date"
-                    : "Projects added"}
-              </h2>
-              <strong>
-                {downloads && !series.some((r) => r.coverage)
-                  ? "—"
-                  : total.toLocaleString()}
-              </strong>
-              {baseline !== null && !incomplete && (
-                <small className="period-change">
-                  {(total - baseline).toLocaleString(undefined, {
-                    signDisplay: "exceptZero",
-                  })}{" "}
-                  vs previous {range} days
-                </small>
+              {snapshot ? (
+                <>
+                  <h2>All-time {snapshot.stats?.unit ?? "totals"}</h2>
+                  {snapshots.length > 1 ? (
+                    <Select
+                      aria-label="Package history"
+                      value={sourceKey(snapshot.source)}
+                      onChange={(e) => choose(e.target.value)}
+                    >
+                      {snapshots.map((r) => (
+                        <option
+                          key={sourceKey(r.source)}
+                          value={sourceKey(r.source)}
+                        >
+                          {providerNames[r.source.provider]} ·{" "}
+                          {r.source.identifier}
+                        </option>
+                      ))}
+                    </Select>
+                  ) : (
+                    <small>{snapshot.source.identifier}</small>
+                  )}
+                  <strong>
+                    {snapshot.stats?.total?.toLocaleString() ?? "—"}
+                  </strong>
+                  <small>
+                    {snapshot.stats?.observedAt
+                      ? "Updated " + snapshot.stats.observedAt.slice(0, 10)
+                      : "Awaiting sync"}{" "}
+                    · UTC
+                  </small>
+                </>
+              ) : (
+                <>
+                  <h2>
+                    {downloads
+                      ? "Package downloads"
+                      : metric === "Last worked"
+                        ? "Projects by latest work date"
+                        : "Projects added"}
+                  </h2>
+                  <strong>
+                    {downloads && !series.some((r) => r.coverage)
+                      ? "—"
+                      : total.toLocaleString()}
+                  </strong>
+                  {baseline !== null && !incomplete && (
+                    <small className="period-change">
+                      {(total - baseline).toLocaleString(undefined, {
+                        signDisplay: "exceptZero",
+                      })}{" "}
+                      vs previous {range} days
+                    </small>
+                  )}
+                  <small>
+                    {downloads
+                      ? incomplete
+                        ? "Partial total · " +
+                          known.length +
+                          " of " +
+                          range +
+                          " days complete"
+                        : "Through yesterday · UTC"
+                      : metric === "Last worked"
+                        ? portfolio.filter((r) => !r.lastWorked).length +
+                          " unknown dates · UTC"
+                        : "By creation date · UTC"}
+                  </small>
+                  {downloads && snapshots.length > 0 && (
+                    <small>
+                      Daily totals cover npm and PyPI. Other registries appear
+                      below.
+                    </small>
+                  )}
+                </>
               )}
-              <small>
-                {downloads
-                  ? incomplete
-                    ? "Partial total · " +
-                      known.length +
-                      " of " +
-                      range +
-                      " days complete"
-                    : "Through yesterday · UTC"
-                  : metric === "Last worked"
-                    ? portfolio.filter((r) => !r.lastWorked).length +
-                      " unknown dates · UTC"
-                    : "By creation date · UTC"}
-              </small>
               {failed > 0 && downloads && (
                 <p>
                   Refresh failed for {failed}{" "}
@@ -502,11 +566,13 @@ export function Insights({
                 <Trend key={metric + range + registry} data={data} />
               ) : (
                 <p className="quiet">
-                  {rows.length
-                    ? "No complete days to plot. Check package coverage below."
-                    : packages.length
-                      ? "No packages in this registry."
-                      : "Add an npm or PyPI source in project Tracking."}
+                  {snapshot
+                    ? "No observations in this period."
+                    : rows.length
+                      ? "No complete days to plot. Check package coverage below."
+                      : packages.length
+                        ? "No packages in this registry."
+                        : "Add a download source in project Tracking."}
                 </p>
               )}
             </section>
@@ -543,21 +609,18 @@ export function Insights({
           </div>
           <div className="insight-columns">
             <section>
-              <h2>
-                {downloads
-                  ? "Downloads by package"
-                  : metric === "Last worked"
-                    ? "Recently worked on"
-                    : "New projects"}
-              </h2>
-              <small>
-                {downloads
-                  ? "Recorded days · Change over the last two full UTC weeks"
-                  : "Newest first · " + range + " days"}
-              </small>
-              {downloads
-                ? ranked.map(({ source, stats, projects, total, coverage }) => {
-                    const delta = weekChange(stats?.daily ?? []);
+              {downloads && snapshots.length > 0 && (
+                <>
+                  <h2>All-time totals</h2>
+                  <small>
+                    Change between first and last observations in {range} days
+                  </small>
+                  {snapshots.map(({ source, stats, projects }) => {
+                    const { change } = snapshotSeries(
+                      stats?.history ?? [],
+                      range,
+                      now,
+                    );
                     return (
                       <button
                         className="directory-row"
@@ -569,44 +632,103 @@ export function Insights({
                         <strong>
                           {source.identifier}
                           <small>
-                            {providerNames[source.provider]} · {coverage}/
-                            {range} days
+                            {providerNames[source.provider]}
                             {stats?.status === "failed"
                               ? " · Refresh failed"
                               : ""}
                           </small>
                         </strong>
                         <span>
-                          {total?.toLocaleString() ?? "—"}
+                          {stats?.total != null
+                            ? stats.total.toLocaleString() + " " + stats.unit
+                            : "—"}
                           <small>
-                            {delta === null
-                              ? "Incomplete"
-                              : (delta > 0 ? "+" : "") +
-                                delta.toLocaleString() +
-                                " weekly"}
+                            {change == null
+                              ? "Insufficient history"
+                              : change.toLocaleString(undefined, {
+                                  signDisplay: "exceptZero",
+                                })}
                           </small>
                         </span>
                       </button>
                     );
-                  })
-                : recent.map(({ p, date }) => (
-                    <button
-                      key={p.id}
-                      className="directory-row"
-                      onClick={() => open(p.id)}
-                    >
-                      <ProjectIcon project={p} />
-                      <strong>{p.name}</strong>
-                      <small>{date}</small>
-                    </button>
-                  ))}
-              {!(downloads ? rows : recent).length && (
-                <p className="quiet">
-                  {downloads
-                    ? "No tracked packages"
-                    : "No projects in this period"}
-                </p>
+                  })}
+                </>
               )}
+              {!snapshot && (
+                <>
+                  <h2>
+                    {downloads
+                      ? "Downloads by package"
+                      : metric === "Last worked"
+                        ? "Recently worked on"
+                        : "New projects"}
+                  </h2>
+                  <small>
+                    {downloads
+                      ? "Recorded days · Change over the last two full UTC weeks"
+                      : "Newest first · " + range + " days"}
+                  </small>
+                  {downloads
+                    ? ranked.map(
+                        ({ source, stats, projects, total, coverage }) => {
+                          const delta = weekChange(stats?.daily ?? []);
+                          return (
+                            <button
+                              className="directory-row"
+                              key={sourceKey(source)}
+                              onClick={() =>
+                                open(
+                                  projects[0].id,
+                                  "Tracking",
+                                  sourceKey(source),
+                                )
+                              }
+                            >
+                              <strong>
+                                {source.identifier}
+                                <small>
+                                  {providerNames[source.provider]} · {coverage}/
+                                  {range} days
+                                  {stats?.status === "failed"
+                                    ? " · Refresh failed"
+                                    : ""}
+                                </small>
+                              </strong>
+                              <span>
+                                {total?.toLocaleString() ?? "—"}
+                                <small>
+                                  {delta === null
+                                    ? "Incomplete"
+                                    : (delta > 0 ? "+" : "") +
+                                      delta.toLocaleString() +
+                                      " weekly"}
+                                </small>
+                              </span>
+                            </button>
+                          );
+                        },
+                      )
+                    : recent.map(({ p, date }) => (
+                        <button
+                          key={p.id}
+                          className="directory-row"
+                          onClick={() => open(p.id)}
+                        >
+                          <ProjectIcon project={p} />
+                          <strong>{p.name}</strong>
+                          <small>{date}</small>
+                        </button>
+                      ))}
+                  {!(downloads ? rows : recent).length && (
+                    <p className="quiet">
+                      {downloads
+                        ? "No tracked packages"
+                        : "No projects in this period"}
+                    </p>
+                  )}
+                </>
+              )}{" "}
             </section>
             <section>
               <h2>Paused projects</h2>

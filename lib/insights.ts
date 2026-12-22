@@ -37,3 +37,17 @@ export function dailySeries(
   });
   return { rows, points };
 }
+
+/** Keep cumulative counters separate from registry-reported daily counts. */
+export function snapshotSeries(
+  history: { at: string; total: number | null }[],
+  length: number,
+  now = new Date(),
+) {
+  const counts = history.flatMap(({ at, total }) =>
+    total === null ? [] : [{ date: at.slice(0, 10), count: total }],
+  );
+  const { points } = dailySeries([counts], length, true, now);
+  const known = points.flatMap((p) => (p.count === null ? [] : [p.count]));
+  return { points, change: known.length < 2 ? null : known.at(-1)! - known[0] };
+}

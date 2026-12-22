@@ -47,7 +47,9 @@ Directory means the provider's recorded current location, not proof of every pro
 
 ## Launches and SSH
 
-To open a project in T3 Code, enable the optional `t3` capability and restart the companion. The host needs the `t3 app PATH` command and a running desktop client. Open the project's **Environments** section, expand **T3 Code**, enter the local port and pairing key, then choose a checkout. Disconnect to forget the key. The browser keeps it in component memory.
+To open a project in T3 Code, enable the optional `t3` capability and restart the companion. The host needs the `t3 app PATH` command and a running desktop client. Open the project's **Environments** section, expand **Open project in T3 Code**, enter the local port and pairing key, then choose a checkout. Disconnect to forget the key. The browser keeps it in component memory.
+
+To bind an environment, open **Environments**, select the host and choose **Edit**. Copy the value of `~/.t3/userdata/environment-id` on that host into **T3 Code environment ID**. For a custom profile, start the companion with the same `T3CODE_HOME` as T3 Code and read `$T3CODE_HOME/userdata/environment-id`. Restart the updated companion before pairing. Harbor checks the ID at connection and the companion checks it again before launch. If the ID differs, connect to the matching host or profile. Leaving the field empty retains the existing host-based setup.
 
 The companion retrieves the registered copy by project and copy IDs, verifies the host and restricts the canonical path to allowed roots. It runs `t3 app` with that path as a single argument. This opens a checkout. It does not resume a thread or select a remote T3 environment. Copy path remains available without pairing.
 

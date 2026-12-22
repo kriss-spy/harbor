@@ -2912,7 +2912,7 @@ tr:last-child td {
   gap: 9px;
   border-top: 1px solid var(--line);
   background: var(--surface-subtle);
-  padding: 15px 24px;
+  padding: 15px;
 }
 .modal-spacer {
   flex: 1;
@@ -3624,7 +3624,7 @@ tr:last-child td {
     padding: 20px 19px;
   }
   .modal-footer {
-    padding: 14px 19px;
+    padding: 14px;
     flex-wrap: wrap;
     justify-content: flex-end;
   }
@@ -5277,6 +5277,9 @@ input[type="radio"]:checked::after {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.5;
+}
+.resource-video-preview .bilibili-options {
+  margin: 0 0 8px;
 }
 .resources-empty {
   padding: 28px 0;

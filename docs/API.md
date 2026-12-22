@@ -66,7 +66,7 @@ Successful bulk imports, registration, and repository attachment schedule an ini
 
 ## Environments, views, and agents
 
-The UI calls locations Environments. Stable IDs, routes, field names and CLI flags retain their original spelling.
+The UI calls locations Environments. The optional location field `t3EnvironmentId` binds project launches to a T3 Code environment. Set it to an empty string to clear the binding. Stable IDs, routes, field names and CLI flags retain their original spelling.
 
 `GET/POST /api/development-locations`, `PATCH/DELETE /api/development-locations/:id`. Location fields: name, type, hostname, os, connection (metadata). Changes require location version. Renames keep stable IDs. Locations with references cannot be deleted.
 

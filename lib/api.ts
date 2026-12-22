@@ -105,6 +105,12 @@ const locationInput = z.object({
   hostname: z.string().max(300).default(""),
   os: z.string().max(100).default(""),
   connection: z.string().max(500).default(""),
+  t3EnvironmentId: z
+    .string()
+    .trim()
+    .max(128)
+    .regex(/^[a-zA-Z0-9_-]*$/)
+    .optional(),
 });
 const resourceInput = z.object({
   name: z.string().trim().min(1).max(200),

@@ -177,6 +177,7 @@ export type Location = {
   hostname: string;
   os: string;
   connection: string;
+  t3EnvironmentId?: string;
 };
 export type Filter = {
   field: string;

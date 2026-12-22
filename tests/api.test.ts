@@ -261,10 +261,12 @@ test("API registry, auth, concurrency, persistence, GitHub observations, and rec
       async () => {
         const location = await call("development-locations", "POST", {
           name: "Devbox",
+          t3EnvironmentId: "devbox-t3",
           type: "Remote",
           os: "Linux",
         });
         assert.equal(location.status, 201);
+        assert.equal(location.body.t3EnvironmentId, "devbox-t3");
         locationId = location.body.id;
         let r = await call(`projects/${projectId}/working-copies`, "POST", {
           version,

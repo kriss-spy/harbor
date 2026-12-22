@@ -97,7 +97,11 @@ test("T3 project launch passes exactly the registered canonical directory to t3 
   const root = await mkdtemp(join(tmpdir(), "harbor-t3-"));
   const cwd = join(root, "work tree; escaped");
   const original = process.env.PATH;
+  const oldHome = process.env.T3CODE_HOME;
   try {
+    process.env.T3CODE_HOME = root;
+    await mkdir(join(root, "userdata"));
+    await writeFile(join(root, "userdata", "environment-id"), "qa-id\n");
     await mkdir(cwd);
     await writeFile(
       join(root, "t3"),
@@ -116,6 +120,11 @@ test("T3 project launch passes exactly the registered canonical directory to t3 
       capabilities: ["t3"],
     });
     assert.equal((await launch(config, cwd, "t3")).path, cwd);
+    assert.equal((await launch(config, cwd, "t3", undefined, "qa-id")).path, cwd);
+    await assert.rejects(
+      launch(config, cwd, "t3", undefined, "wrong-id"),
+      /does not match/,
+    );
     await assert.rejects(launch(config, cwd, "t3", "abc"), /does not resume/);
     await assert.rejects(launch(config, tmpdir(), "t3"), /outside/);
     await assert.rejects(
@@ -124,6 +133,8 @@ test("T3 project launch passes exactly the registered canonical directory to t3 
     );
   } finally {
     process.env.PATH = original;
+    if (oldHome === undefined) delete process.env.T3CODE_HOME;
+    else process.env.T3CODE_HOME = oldHome;
     delete process.env.EXPECT_PATH;
     await rm(root, { recursive: true, force: true });
   }

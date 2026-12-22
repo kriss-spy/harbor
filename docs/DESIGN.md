@@ -50,7 +50,7 @@ Board cards default to an icon and project name. A one-time owner migration rese
 
 Dragging a board card highlights its destination column. Dropping sets manual intent and immediately updates the card, counts and project details. The board keeps its current sort and scrolls to the moved card if needed. The card shows a spinner until the save finishes. The confirmation names the project and destination and offers Undo for six seconds. A failed save restores the confirmed state and shows an error.
 
-Environments lists hosts and contexts vertically. Open a row to see its projects and paths. Packages groups known npm and PyPI sources by provider and package. Insights charts project additions, latest work dates and package downloads. It compares two complete UTC weeks per package. Missing days break the line and mark totals as partial. Both pages omit Trash.
+Environments lists hosts and contexts vertically. Open a row to see its projects and paths. Packages groups all tracked sources by provider and identifier. Insights keeps npm and PyPI daily counts separate from lifetime totals. For Obsidian Community, VS Marketplace and UserStyles.world, select a registry to chart a single source. Each change compares the first and last observations in the selected period. Insights charts project additions, latest work dates and package downloads. It compares two complete UTC weeks per package. Missing days break the line and mark totals as partial. Both pages omit Trash.
 
 Import and Attach focus search as the dialog opens. Load repositories in pages, reuse pending requests and keep successful results in memory for 30 seconds. Show failures with Retry. Enable bulk matching after all pages arrive.
 

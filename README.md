@@ -22,7 +22,7 @@ Open a project from Table, Board or Timeline. **Search projects** and Ctrl+K (âŒ
 
 **Environments** groups projects by host or execution context. A WSL instance, container and SSH host each keep their own ID. **Copy path** copies the raw path. A [paired companion](docs/COMPANION.md#launches-and-ssh) with the optional `t3` capability can open a checkout in T3 Code.
 
-**Packages** lists linked npm and PyPI packages. **Insights** charts downloads, latest work dates and project additions over 7, 30 or 90 days. It also shows lifecycle counts and weekly download changes. Open your profile at the bottom of navigation to change your name, layout or appearance. The owner can also rename the shared portfolio.
+**Packages** lists linked npm, PyPI, Obsidian Community, VS Marketplace and UserStyles.world sources. Select a registry in **Insights** to see its daily downloads or an individual sourceâ€™s recorded lifetime totals. **Insights** charts downloads, latest work dates and project additions over 7, 30 or 90 days. It also shows lifecycle counts and weekly download changes. Open your profile at the bottom of navigation to change your name, layout or appearance. The owner can also rename the shared portfolio.
 
 `Explore a sample portfolio` shows read-only demonstration records. It never creates seed records in the private database.
 

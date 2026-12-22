@@ -564,6 +564,18 @@ export function PortfolioDialog({
                     />
                   </Field>
                 </div>
+                <Field
+                  label="T3 Code environment ID (optional)"
+                  hint="Use the ID from ~/.t3/userdata/environment-id. The paired companion must match it to open a project."
+                >
+                  <input
+                    name="t3EnvironmentId"
+                    maxLength={128}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    defaultValue={dv("t3EnvironmentId")}
+                  />
+                </Field>
                 <Field label="Hostname (optional)">
                   <input name="hostname" defaultValue={dv("hostname")} />
                 </Field>

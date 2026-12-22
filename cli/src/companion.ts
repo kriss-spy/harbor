@@ -200,7 +200,12 @@ async function context(api: RequestApi, id: string) {
       locationId: string;
       providerProfile?: string;
     }[];
-    developmentLocations: { id: string; hostname: string; name: string }[];
+    developmentLocations: {
+      id: string;
+      hostname: string;
+      name: string;
+      t3EnvironmentId?: string;
+    }[];
   };
 }
 async function previewFor(
@@ -270,11 +275,21 @@ async function previewFor(
   preview.sessions = checked;
   return preview;
 }
+async function localT3Environment() {
+  const base = process.env.T3CODE_HOME || join(homedir(), ".t3");
+  const id = await readFile(
+    join(base, "userdata", "environment-id"),
+    "utf8",
+  ).catch(() => "");
+  return id.trim();
+}
+
 export async function launch(
   config: Config,
   path: string,
   capability: string,
   sessionId?: string,
+  t3EnvironmentId?: string,
 ) {
   if (
     config.host !== hostname() ||
@@ -287,6 +302,10 @@ export async function launch(
   if (sessionId && !/^[a-zA-Z0-9_-]{1,200}$/.test(sessionId))
     throw new Error("Unsupported session reference for launching.");
   if (capability === "t3") {
+    if (t3EnvironmentId && t3EnvironmentId !== (await localT3Environment()))
+      throw new Error(
+        "The local T3 Code environment does not match Harbor. Check the companion's T3CODE_HOME.",
+      );
     if (sessionId)
       throw new Error("T3 project launch does not resume sessions.");
     try {
@@ -615,6 +634,9 @@ export async function companionCommand(
           locationId: config.locationId,
           platform: process.platform,
           capabilities: config.capabilities,
+          t3EnvironmentId: config.capabilities.includes("t3")
+            ? await localT3Environment()
+            : undefined,
           roots: config.roots,
         };
       else if (req.url === "/scan" && req.method === "POST")
@@ -680,6 +702,16 @@ export async function companionCommand(
             (c) => c.id === data.copyId && c.locationId === config.locationId,
           );
         if (!copy) throw new Error("Copy does not belong to this host.");
+        const location = p.developmentLocations.find(
+          (l) => l.id === config.locationId,
+        );
+        if (
+          !location ||
+          (location.hostname && location.hostname !== config.host)
+        )
+          throw new Error(
+            "The registered environment does not match this host.",
+          );
         if (data.sessionId) {
           const session = p.sessions.find(
             (s) =>
@@ -707,6 +739,7 @@ export async function companionCommand(
           copy.path,
           data.capability,
           data.sessionId,
+          location.t3EnvironmentId,
         );
       } else {
         res.writeHead(404);

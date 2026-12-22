@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dailySeries } from "../lib/insights";
+import { dailySeries, snapshotSeries } from "../lib/insights";
 
 test("download trends require all sources, including reported zeroes", () => {
   const { points, rows } = dailySeries(
@@ -28,4 +28,20 @@ test("current project dates include today in UTC", () => {
       ?.date,
     "2026-12-31",
   );
+});
+test("snapshot charts keep gaps and counter corrections without summing totals", () => {
+  const history = [
+    { at: "2026-12-28T00:00Z", total: 10 },
+    { at: "2026-12-29T02:00Z", total: 12 },
+    { at: "2026-12-30T02:00Z", total: null },
+    { at: "2026-12-31T02:00Z", total: 11 },
+  ];
+  const now = new Date("2026-12-31T12:00Z");
+  const { points, change } = snapshotSeries(history, 3, now);
+  assert.deepEqual(
+    points.map((p) => p.count),
+    [12, null, 11],
+  );
+  assert.equal(change, -1);
+  assert.equal(snapshotSeries(history, 2, now).change, null);
 });
