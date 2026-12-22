@@ -92,6 +92,11 @@ test("Continue reads the existing thread without a mutation and never creates a 
     await threadLink(connection, "/work", false),
     "t3code://threads/env/latest",
   );
+  threads = [{ ...latest, id: "v2:import:repo.name%2Ftopic" }];
+  assert.equal(
+    await threadLink(connection, "/work", false),
+    "t3code://threads/env/v2%3Aimport%3Arepo.name%252Ftopic",
+  );
   threads = [];
   await assert.rejects(
     threadLink(connection, "/work", false),
@@ -153,4 +158,28 @@ test("New thread targets the matched project without a prompt or agent run", asy
   assert.deepEqual(payload.modelSelection, selection);
   assert.ok(!("initialMessage" in payload));
   assert.equal(link, "t3code://threads/env/" + payload.threadId);
+});
+
+test("unrelated T3 records cannot block the selected project", () => {
+  const input = {
+    projects: [project],
+    threads: [
+      {
+        id: "x.y%23",
+        projectId: "other",
+        modelSelection: {},
+        updatedAt: latest.updatedAt,
+      },
+      latest,
+    ],
+  };
+  assert.equal(resolveProject(input, "/work").latest?.id, latest.id);
+  assert.throws(
+    () =>
+      resolveProject(
+        { projects: [project], threads: [{ ...latest, id: ".." }] },
+        "/work",
+      ),
+    /invalid thread metadata/,
+  );
 });

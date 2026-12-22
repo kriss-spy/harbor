@@ -17,16 +17,19 @@ const shell = z.object({
       defaultModelSelection: model.nullish(),
     }),
   ),
-  threads: z.array(
-    z.object({
-      id,
-      projectId: id,
-      modelSelection: model.nullish(),
-      updatedAt: z.string(),
-      archivedAt: z.string().nullish(),
-      lineage: z.object({ parentThreadId: z.string().nullish() }).nullish(),
-    }),
-  ),
+  threads: z.array(z.unknown()),
+});
+// T3 thread IDs are opaque. Encode them once when building the desktop link.
+const thread = z.object({
+  id: z
+    .string()
+    .min(1)
+    .refine((value) => value !== "." && value !== ".."),
+  projectId: id,
+  modelSelection: model.nullish(),
+  updatedAt: z.string(),
+  archivedAt: z.string().nullish(),
+  lineage: z.object({ parentThreadId: z.string().nullish() }).nullish(),
 });
 export type Connection = {
   origin: string;
@@ -128,7 +131,10 @@ export async function pair(
 }
 
 export function resolveProject(input: unknown, path: string) {
-  const data = shell.parse(input);
+  const result = shell.safeParse(input);
+  if (!result.success)
+    throw new Error("T3 Code returned an unexpected project or thread list.");
+  const data = result.data;
   const matches = data.projects.filter(
     (p) => !p.archivedAt && p.workspaceRoot === path,
   );
@@ -137,14 +143,25 @@ export function resolveProject(input: unknown, path: string) {
       "Expected one active T3 Code project with this exact working directory. Check the path in both apps.",
     );
   const project = matches[0];
-  const latest = data.threads
-    .filter(
-      (t) =>
-        t.projectId === project.id &&
-        !t.archivedAt &&
-        !t.lineage?.parentThreadId,
+  let latest: z.infer<typeof thread> | undefined;
+  for (const row of data.threads) {
+    if (
+      !row ||
+      typeof row !== "object" ||
+      !("projectId" in row) ||
+      row.projectId !== project.id
     )
-    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+      continue;
+    const parsed = thread.safeParse(row);
+    if (!parsed.success)
+      throw new Error(
+        "T3 Code returned invalid thread metadata for this project.",
+      );
+    const current = parsed.data;
+    if (current.archivedAt || current.lineage?.parentThreadId) continue;
+    if (!latest || Date.parse(current.updatedAt) > Date.parse(latest.updatedAt))
+      latest = current;
+  }
   return { project, latest };
 }
 
