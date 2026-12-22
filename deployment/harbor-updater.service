@@ -1,0 +1,26 @@
+[Unit]
+Description=Harbor self-hosted release updater
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=harbor
+Group=harbor
+# Install a fixed copy outside current; replacing current must not replace this process.
+ExecStart=/usr/bin/node /opt/harbor/updater/updater.mjs
+EnvironmentFile=/etc/harbor/updater.env
+WorkingDirectory=/opt/harbor
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/harbor /var/lib/harbor
+PrivateTmp=true
+# systemctl runs without sudo. Grant only configured Harbor units through polkit.
+# Never grant this service unrestricted systemd management or run it as root.
+
+[Install]
+WantedBy=multi-user.target

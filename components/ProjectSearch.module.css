@@ -1,0 +1,110 @@
+.palette {
+  margin: min(15dvh, 130px) auto 0;
+  padding: 0;
+  width: min(560px, calc(100% - 24px));
+  max-width: none;
+  max-height: 80dvh;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 20px 64px var(--shadow-modal);
+}
+.palette::backdrop {
+  background: var(--overlay);
+}
+.bar,
+.list li,
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bar {
+  border-bottom: 1px solid var(--line);
+  padding: 5px 10px 5px 18px;
+  color: var(--muted);
+}
+.bar input {
+  flex: 1;
+  padding: 10px 0;
+  font-size: 16px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.bar:focus-within {
+  border-color: var(--accent);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: min(390px, 50dvh);
+}
+.list:empty {
+  padding: 0;
+}
+.list li {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.list li > span:nth-child(2) {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+.list small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.list li > svg {
+  visibility: hidden;
+}
+.list li:hover {
+  background: var(--surface-hover);
+}
+.list li[aria-selected="true"] {
+  background: var(--surface-selected);
+}
+.list li[aria-selected="true"] > svg {
+  visibility: visible;
+  color: var(--accent);
+}
+.empty {
+  margin: 0;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+.filter {
+  width: 100%;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  outline-offset: -4px;
+}
+.filter:hover {
+  background: var(--surface-hover);
+}
+@media (max-width: 700px) {
+  .palette {
+    margin-top: 12px;
+    max-height: calc(100dvh - 24px);
+  }
+  .bar button {
+    width: 44px;
+    height: 44px;
+  }
+  .list li > svg {
+    display: none;
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harbor CLI"
+  short_description: "Use Harbor project context and edit records safely"
+  default_prompt: "Use $harbor-cli to find the relevant project and work with its registry context."

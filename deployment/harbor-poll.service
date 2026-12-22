@@ -1,0 +1,14 @@
+[Unit]
+Description=Refresh Harbor GitHub observations
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=harbor
+Group=harbor
+WorkingDirectory=/opt/harbor/current
+EnvironmentFile=/etc/harbor/harbor.env
+ExecStart=/usr/bin/node --import tsx /opt/harbor/current/scripts/poll.ts
+TimeoutStartSec=310
+NoNewPrivileges=true

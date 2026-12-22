@@ -1,0 +1,22 @@
+[Unit]
+Description=Harbor project registry
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=harbor
+Group=harbor
+WorkingDirectory=/opt/harbor/current
+EnvironmentFile=/etc/harbor/harbor.env
+ExecStart=/usr/bin/node /opt/harbor/current/node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3210
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/harbor
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

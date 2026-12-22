@@ -1,0 +1,57 @@
+name: Release source
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+  release:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+      - name: Package committed source
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node scripts/package-release.mjs "$RELEASE_TAG"
+      - name: Create and publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./artifacts/harbor-release.json').version")
+          commit=$(node -p "require('./artifacts/harbor-release.json').commit")
+          prerelease=$(node -p "require('./artifacts/harbor-release.json').version.split('+')[0].includes('-')")
+          notes="$RUNNER_TEMP/harbor-release-notes.md"
+          {
+            printf 'Source commit: `%s`\n\nSchema version: 1.\n\n' "$commit"
+            printf 'Read docs/SELF-HOSTED-UPDATES.md and docs/OPERATIONS.md before upgrading. Back up the database and configuration.\n\n'
+            git log -1 --format=%B "$commit"
+          } > "$notes"
+          # Keep incomplete uploads hidden. A failed publish leaves a draft for inspection.
+          gh release create "$RELEASE_TAG" \
+            "artifacts/harbor-$version.tar.gz" artifacts/harbor-release.json \
+            --verify-tag --target "$commit" --title "$RELEASE_TAG" \
+            --notes-file "$notes" --generate-notes --prerelease="$prerelease" --draft
+          gh release edit "$RELEASE_TAG" --draft=false

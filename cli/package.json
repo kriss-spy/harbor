@@ -1,0 +1,42 @@
+{
+  "name": "@krisspyw/harbor-cli",
+  "version": "2.0.0-beta.2",
+  "description": "Authenticated command-line client for the Harbor project portfolio API",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "harbor": "dist/harbor.js"
+  },
+  "files": [
+    "dist/*.js"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "harbor",
+    "cli",
+    "projects",
+    "portfolio",
+    "github"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test.mjs session-test.mjs companion-test.mjs finance-test.mjs",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm test"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.18.2",
+    "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "ws": "^8.22.0",
+    "zod": "^4.6.5"
+  }
+}

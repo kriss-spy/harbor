@@ -1,0 +1,43 @@
+{
+  "name": "harbor",
+  "version": "2.0.0-beta.2",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0 --port 3210",
+    "build": "next build",
+    "build:cli": "npm --prefix cli run build",
+    "start": "next start --hostname 0.0.0.0 --port 3210",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "harbor": "tsx cli/harbor.ts"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@libsql/client": "^0.15.15",
+    "@radix-ui/react-popover": "^1.3.1",
+    "@radix-ui/react-toggle-group": "^1.2.1",
+    "jose": "^6.0.0",
+    "lucide-react": "^0.468.0",
+    "next": "^16.4.5",
+    "postgres": "^3.4.7",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@tabler/icons": "3.49.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "devicon": "2.17.0",
+    "prettier": "^3.9.9",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}
