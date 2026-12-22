@@ -130,13 +130,22 @@ export async function pair(
   return { origin, token, environmentId };
 }
 
+function directoryKey(path: string) {
+  // A backslash can be part of a POSIX directory name.
+  const windows = /^[A-Za-z]:[\\/]/.test(path) || path.startsWith("\\\\");
+  const value = windows ? path.replaceAll("\\", "/") : path;
+  if (/^[A-Za-z]:\/+$/.test(value)) return value.slice(0, 3);
+  return value.replace(/\/+$/, "") || value;
+}
+
 export function resolveProject(input: unknown, path: string) {
   const result = shell.safeParse(input);
   if (!result.success)
     throw new Error("T3 Code returned an unexpected project or thread list.");
   const data = result.data;
+  const key = directoryKey(path);
   const matches = data.projects.filter(
-    (p) => !p.archivedAt && p.workspaceRoot === path,
+    (p) => !p.archivedAt && directoryKey(p.workspaceRoot) === key,
   );
   if (matches.length !== 1)
     throw new Error(

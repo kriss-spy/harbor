@@ -55,7 +55,7 @@ The browser connects directly to a T3 Code server using orchestration protocol 2
 2. Enter the T3 server URL. Use HTTPS for remote servers or HTTP on loopback, including a local SSH tunnel.
 3. Run `t3 auth pairing create --scope orchestration:read --scope orchestration:operate --json` on that server.
 4. Paste the returned `credential` value into **One-time pairing token** and select **Connect T3 Code**.
-5. Open a project’s **Environments** tab. The working directory must exactly match one active T3 project root.
+5. Open a project’s **Environments** tab. The working directory must match one active T3 project root. Harbor ignores trailing directory separators and preserves the saved path.
 
 **Continue in T3 Code** opens the most recently updated non-archived top-level thread. **New thread** creates a saved empty thread with approval required and sends no prompt. Harbor uses the project model, latest thread model, server default or an available provider model, in that order. If the browser blocks opening the desktop client, click **Open thread again**.
 

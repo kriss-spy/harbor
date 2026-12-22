@@ -183,3 +183,29 @@ test("unrelated T3 records cannot block the selected project", () => {
     /invalid thread metadata/,
   );
 });
+
+test("T3 matches trailing directory separators without guessing between roots", () => {
+  const root = "/work/BA/apps/blue-covenant";
+  const lookup = (path: string, ...roots: string[]) =>
+    resolveProject(
+      {
+        projects: roots.map((workspaceRoot, i) => ({
+          ...project,
+          id: String(i),
+          workspaceRoot,
+        })),
+        threads: [],
+      },
+      path,
+    );
+  assert.equal(lookup(root + "/", root).project.workspaceRoot, root);
+  assert.equal(lookup(root, root + "//").project.id, "0");
+  assert.equal(
+    lookup("C:\\Projects\\app\\", "C:/Projects/app").project.id,
+    "0",
+  );
+  assert.throws(() => lookup("C:", "C:\\"), /exact/);
+  assert.throws(() => lookup(root, root, root + "/"), /exact/);
+  assert.throws(() => lookup(root + "\\", root), /exact/);
+  assert.throws(() => lookup(root + "/", root.toLowerCase()), /exact/);
+});
