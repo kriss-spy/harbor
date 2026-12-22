@@ -16,7 +16,7 @@ import {
   GanttChart,
   SlidersHorizontal,
 } from "lucide-react";
-import { T3Launch } from "./T3Launch";
+import { T3Launch, T3Settings, clearT3Connections } from "./T3Launch";
 import { Navigation, Account, destinations } from "./Navigation";
 import { Environments, Packages, Insights } from "./PortfolioPages";
 import { PanelLeft, Columns2, ArrowLeft } from "lucide-react";
@@ -898,14 +898,19 @@ export function Harbor({ startInSample = false }: { startInSample?: boolean }) {
       tab: selectedId && detailTab !== "Overview" ? detailTab : "",
       view: activeView?.id,
       state: lifecycle,
-      environment: mode === "locations" ? environment : "",
+      environment:
+        mode === "locations" || mode === "settings" ? environment : "",
       source: selectedId && detailTab === "Tracking" ? source : "",
     };
     for (const [key, value] of Object.entries(values))
       if (value) q.set(key, value);
       else q.delete(key);
     if (url.href !== location.href) {
-      if (before && (!selectedId || before === selectedId))
+      if (
+        before &&
+        !(mode === "settings" && environment) &&
+        (!selectedId || before === selectedId)
+      )
         history.replaceState(
           selectedId ? { fromPortfolio: history.state?.fromPortfolio } : null,
           "",
@@ -2024,6 +2029,7 @@ export function Harbor({ startInSample = false }: { startInSample?: boolean }) {
               logout={async () => {
                 try {
                   await api("auth/logout", "POST");
+                  clearT3Connections();
                   location.assign("/");
                 } catch (e) {
                   tell((e as Error).message, true);
@@ -2037,6 +2043,14 @@ export function Harbor({ startInSample = false }: { startInSample?: boolean }) {
                 <h1>Settings</h1>
               </div>
               <div className="settings-content">
+                {!readOnly && (
+                  <T3Settings
+                    key={environment}
+                    initial={environment}
+                    locations={actual.locations}
+                    scope={layoutKey}
+                  />
+                )}
                 {manage && (
                   <>
                     <UpdateSettings api={api} readOnly={false} />
@@ -2918,15 +2932,6 @@ export function Harbor({ startInSample = false }: { startInSample?: boolean }) {
                     </button>
                   )}
                 </div>
-                {!readOnly &&
-                  !selected.trashedAt &&
-                  selected.workingCopies.length > 0 && (
-                    <T3Launch
-                      key={selected.id}
-                      project={selected}
-                      locations={actual.locations}
-                    />
-                  )}
                 <div className="checkout-grid">
                   {[...selected.workingCopies]
                     .sort((a, b) => a.locationId.localeCompare(b.locationId))
@@ -3007,6 +3012,18 @@ export function Harbor({ startInSample = false }: { startInSample?: boolean }) {
                                   </span>
                                 )}
                               </div>
+                            )}
+                            {!readOnly && !selected.trashedAt && l && (
+                              <T3Launch
+                                key={JSON.stringify([layoutKey, l.id, w.path])}
+                                environment={l}
+                                scope={layoutKey}
+                                path={w.path}
+                                settings={() => {
+                                  navigate("settings");
+                                  chooseEnvironment(l.id);
+                                }}
+                              />
                             )}
                           </div>
                           {latestSession && (

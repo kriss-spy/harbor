@@ -566,7 +566,7 @@ export function PortfolioDialog({
                 </div>
                 <Field
                   label="T3 Code environment ID (optional)"
-                  hint="Use the ID from ~/.t3/userdata/environment-id. The paired companion must match it to open a project."
+                  hint="Restrict pairing to this T3 server ID. Leave blank to detect it when connecting in Settings."
                 >
                   <input
                     name="t3EnvironmentId"

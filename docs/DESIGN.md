@@ -67,7 +67,7 @@ Tracking places Downloads before Costs & revenue. Each repository or public dire
 
 ## Session providers
 
-The Sessions manual-reference form, CLI import guide and companion discovery picker offer Codex, OpenCode and T3 Code. The guide generates a quoted command for the selected provider. T3 Code rows retain the common title, location, folder, reference and import metadata controls. T3 Code sessions have no Resume action. The companion can open a saved project folder through the separate opt-in `t3` capability.
+The Sessions manual-reference form, CLI import guide and companion discovery picker offer Codex, OpenCode and T3 Code. The guide generates a quoted command for the selected provider. T3 Code rows retain the common title, location, folder, reference and import metadata controls. T3 Code sessions have no Resume action. Settings pairs each environment with its T3 server for the current browser tab. In project Environments, a matching working copy offers Continue in T3 Code and New thread.
 
 Table metadata keeps one inline value plus a +N count. Activating the cell opens a compact anchored popover. It does not dim or block the table. Outside click, Escape, or scrolling the table dismisses it. Full values load only while the popover is open.
 

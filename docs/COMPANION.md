@@ -47,9 +47,23 @@ Directory means the provider's recorded current location, not proof of every pro
 
 ## Launches and SSH
 
-To open a project in T3 Code, enable the optional `t3` capability and restart the companion. The host needs the `t3 app PATH` command and a running desktop client. Open the project's **Environments** section, expand **Open project in T3 Code**, enter the local port and pairing key, then choose a checkout. Disconnect to forget the key. The browser keeps it in component memory.
+### T3 Code threads
 
-To bind an environment, open **Environments**, select the host and choose **Edit**. Copy the value of `~/.t3/userdata/environment-id` on that host into **T3 Code environment ID**. For a custom profile, start the companion with the same `T3CODE_HOME` as T3 Code and read `$T3CODE_HOME/userdata/environment-id`. Restart the updated companion before pairing. Harbor checks the ID at connection and the companion checks it again before launch. If the ID differs, connect to the matching host or profile. Leaving the field empty retains the existing host-based setup.
+The browser connects directly to a T3 Code server using orchestration protocol 2. The Harbor companion is optional. The desktop client must already have access to the target environment.
+
+1. Open **Settings → T3 Code** and select a Harbor environment.
+2. Enter the T3 server URL. Use HTTPS for remote servers or HTTP on loopback, including a local SSH tunnel.
+3. Run `t3 auth pairing create --scope orchestration:read --scope orchestration:operate --json` on that server.
+4. Paste the returned `credential` value into **One-time pairing token** and select **Connect T3 Code**.
+5. Open a project’s **Environments** tab. The working directory must exactly match one active T3 project root.
+
+**Continue in T3 Code** opens the most recently updated non-archived top-level thread. **New thread** creates a saved empty thread with approval required and sends no prompt. Harbor uses the project model, latest thread model, server default or an available provider model, in that order. If the browser blocks opening the desktop client, click **Open thread again**.
+
+Each environment needs its own pairing. Harbor reads the server ID automatically. To restrict an environment to a specific ID, set **T3 Code environment ID** in **Edit environment** before pairing. Harbor verifies the ID before sending the access token. T3 credentials stay in browser session storage for this tab and account. **Disconnect** or signing out clears the local connection. Revoke server access in T3 Code. If the token expires, disconnect and pair again.
+
+### Local companion launches
+
+Enable the optional `t3` capability and restart the companion for local path launches through the companion API or CLI. The host needs the `t3 app PATH` command and a running desktop client.
 
 The companion retrieves the registered copy by project and copy IDs, verifies the host and restricts the canonical path to allowed roots. It runs `t3 app` with that path as a single argument. This opens a checkout. It does not resume a thread or select a remote T3 environment. Copy path remains available without pairing.
 

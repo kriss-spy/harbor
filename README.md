@@ -20,7 +20,7 @@ Create an Inbox idea with a name, or use **Import repositories** to bring in sel
 
 Open a project from Table, Board or Timeline. **Search projects** and Ctrl+K (⌘K on Mac) open the project palette. The project fills the main pane. Back returns to the list. Board shows only names and icons until you choose **Card fields**.
 
-**Environments** groups projects by host or execution context. A WSL instance, container and SSH host each keep their own ID. **Copy path** copies the raw path. A [paired companion](docs/COMPANION.md#launches-and-ssh) with the optional `t3` capability can open a checkout in T3 Code.
+**Environments** groups projects by host or execution context. A WSL instance, container and SSH host each keep their own ID. **Copy path** copies the raw path. [Connect T3 Code](docs/COMPANION.md#t3-code-threads) in Settings once per environment in this tab. Use the working copy to continue the latest thread or create an empty thread.
 
 **Packages** lists linked npm, PyPI, Obsidian Community, VS Marketplace and UserStyles.world sources. Select a registry in **Insights** to see its daily downloads or an individual source’s recorded lifetime totals. **Insights** charts downloads, latest work dates and project additions over 7, 30 or 90 days. It also shows lifecycle counts and weekly download changes. Open your profile at the bottom of navigation to change your name, layout or appearance. The owner can also rename the shared portfolio.
 

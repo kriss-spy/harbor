@@ -817,28 +817,32 @@ body {
 .quick-row svg:last-child {
   margin-left: auto;
 }
-.t3-launch {
-  margin: 10px 0;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 10px;
-}
-.t3-launch summary {
-  cursor: pointer;
-  font-weight: 500;
-}
-.t3-launch form {
+.t3-actions {
   display: flex;
-  align-items: end;
   flex-wrap: wrap;
-  gap: 10px;
-  padding-block: 10px;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
 }
-.t3-launch label {
-  display: grid;
-  gap: 6px;
+.t3-command {
+  display: block;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+  user-select: all;
 }
-.t3-launch label:first-child {
-  max-width: 110px;
+#t3-settings .field { min-width: 0; }
+.t3-connection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+}
+@media (max-width: 600px) {
+  #t3-settings .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .t3-actions .text-button { min-height: 44px; }
 }
 .signin .signin-form h2 {
   display: flex;
