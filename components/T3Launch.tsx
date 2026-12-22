@@ -135,7 +135,7 @@ export function T3Settings({
                     required
                     name="address"
                     type="url"
-                    placeholder="http://127.0.0.1:3773"
+                    defaultValue="http://127.0.0.1:3773"
                   />
                 </label>
                 <label className="field">
