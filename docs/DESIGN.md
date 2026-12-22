@@ -22,6 +22,10 @@ Harbor supports System, Dark, and Light from the appearance picker in Profile an
 
 Both palettes use shared semantic colors for page, panel, control, border, text, accent, warning, error, and lifecycle states. Dark mode uses slate surfaces with teal accents and readable colored status badges across the table, project details, settings, forms, dialogs, and sign-in.
 
+Project appearance shows 16 swatches in two rows. The preview names the icon and color. Hover or focus a swatch to preview its color. Click, tap, or press Enter or Space to select it. A ring and check mark identify the current selection. The palette order is independent of the stored color indexes.
+
+The picker opens with 16 common icons. Arrow keys move between icons. Search checks all categories and aliases. Clearing the search restores the previous category. On touch devices, opening the picker leaves the keyboard closed.
+
 ## Legibility and project details
 
 Interface text starts at 14 px. Use 13 px for secondary information and 20 to 21 px for titles. Allow 44 px for touch actions.
@@ -64,8 +68,6 @@ Tracking places Downloads before Costs & revenue. Each repository or public dire
 ## Session providers
 
 The Sessions manual-reference form, CLI import guide and companion discovery picker offer Codex, OpenCode and T3 Code. The guide generates a quoted command for the selected provider. T3 Code rows retain the common title, location, folder, reference and import metadata controls. T3 Code sessions have no Resume action. The companion can open a saved project folder through the separate opt-in `t3` capability.
-
-Project appearance offers 16 named colors. Color buttons wrap to fit narrow screens and include visible names, pressed state, and a selection mark. Each button has a 44px minimum height. Tab moves between colors; Enter or Space selects one. New colors use dark text on pale backgrounds in Light and pale text on dark backgrounds in Dark. The original five colors retain their existing theme tokens. Custom color entry is deferred to keep validated values consistent across clients.
 
 Table metadata keeps one inline value plus a +N count. Activating the cell opens a compact anchored popover. It does not dim or block the table. Outside click, Escape, or scrolling the table dismisses it. Full values load only while the popover is open.
 

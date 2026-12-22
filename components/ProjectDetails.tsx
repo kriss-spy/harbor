@@ -2,6 +2,7 @@
 
 import { ButtonLabel } from "./ButtonLabel";
 import dynamic from "next/dynamic";
+import * as Popover from "@radix-ui/react-popover";
 import {
   useEffect,
   useLayoutEffect,
@@ -237,88 +238,66 @@ export function ProjectHeading({
   state: ReactNode;
   onAppearanceChange: (appearance: Appearance) => void;
 }) {
-  const [iconsOpen, setIconsOpen] = useState(false);
-  const iconArea = useRef<HTMLDivElement>(null);
-  const iconButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!iconsOpen) return;
-    iconArea.current
-      ?.querySelector<HTMLInputElement>("input:not([type=hidden])")
-      ?.focus();
-    const outside = (event: PointerEvent) => {
-      const target = event.target as Element;
-      const menu = target.closest("[role=listbox]");
-      const ownedMenu =
-        menu &&
-        Array.from(
-          iconArea.current?.querySelectorAll("[aria-controls]") ?? [],
-        ).some((control) => control.getAttribute("aria-controls") === menu.id);
-      if (!iconArea.current?.contains(target) && !ownedMenu)
-        setIconsOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) {
-        event.preventDefault();
-        event.stopPropagation();
-        setIconsOpen(false);
-        iconButton.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [iconsOpen]);
   return (
     <div className="detail-heading">
       <div className="detail-title-row">
-        <div className="project-icon-editor" ref={iconArea}>
-          {disabled ? (
-            <ProjectIcon project={project} />
-          ) : (
-            <button
-              type="button"
-              className="project-icon-trigger"
-              aria-label="Change project icon and color"
-              aria-expanded={iconsOpen}
-              ref={iconButton}
-              disabled={busy}
-              onClick={() => {
-                setIconsOpen(!iconsOpen);
-              }}
-            >
-              <ProjectIcon project={project} />
-            </button>
-          )}
-          {iconsOpen && !disabled && (
-            <div
-              className="project-appearance-popover"
-              role="region"
-              aria-label="Project icon and color"
-            >
+        {disabled ? (
+          <ProjectIcon project={project} />
+        ) : (
+          <Popover.Root>
+            <Popover.Trigger asChild>
               <button
-                className="icon-button appearance-close"
                 type="button"
-                aria-label="Close icon picker"
-                onClick={() => {
-                  setIconsOpen(false);
-                  iconButton.current?.focus();
+                className="project-icon-trigger"
+                aria-label="Change project icon and color"
+                title="Change project icon and color"
+                disabled={busy}
+              >
+                <ProjectIcon project={project} />
+              </button>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content
+                className="project-appearance-popover"
+                aria-label="Project icon and color"
+                align="start"
+                sideOffset={8}
+                collisionPadding={12}
+                onOpenAutoFocus={(event) => {
+                  // Keep the phone keyboard closed until the user taps Search.
+                  event.preventDefault();
+                  const panel = event.target as HTMLElement;
+                  if (!panel.contains(document.activeElement))
+                    panel.focus({ preventScroll: true });
+                }}
+                onEscapeKeyDown={(event) => {
+                  if (
+                    event.target instanceof Element &&
+                    event.target.closest(
+                      '[role="combobox"][aria-expanded="true"]',
+                    )
+                  )
+                    event.preventDefault();
                 }}
               >
-                <X size={16} />
-              </button>
-              <AppearancePicker
-                compact
-                disabled={busy}
-                project={project}
-                value={appearanceOf(project)}
-                onChange={onAppearanceChange}
-              />
-            </div>
-          )}
-        </div>
+                <Popover.Close
+                  className="icon-button appearance-close"
+                  aria-label="Close icon picker"
+                  title="Close icon picker"
+                >
+                  <X size={18} />
+                </Popover.Close>
+                <AppearancePicker
+                  compact
+                  disabled={busy}
+                  project={project}
+                  value={appearanceOf(project)}
+                  onChange={onAppearanceChange}
+                />
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
+        )}
         <EditableValue
           heading
           label="Project name"
