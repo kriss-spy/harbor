@@ -49,15 +49,22 @@ Directory means the provider's recorded current location, not proof of every pro
 
 ### T3 Code threads
 
-The browser connects directly to a T3 Code server using orchestration protocol 2. The Harbor companion is optional. The desktop client must already have access to the target environment.
+**New thread** opens a native draft on the desktop’s primary environment. T3 Code chooses the provider, model and permissions. Harbor sends no prompt and creates no saved thread. T3 Code can add or unarchive the local project when it opens the checkout.
+
+1. Configure the [local companion](#harbor-local-companion) for the working copy’s environment. Include `t3` in the capabilities and start `harbor companion serve` on the desktop computer.
+2. In the project’s **Environments** tab, choose **Set up local drafts**.
+3. Enter the companion port and pairing key under **New thread on this computer**. Select **Connect companion**. This key gives access to the companion’s enabled capabilities. Harbor stores it in this tab until disconnect or sign-out.
+4. Go back to **Environments** and select **New thread**. All working copies in that environment share the connection. A T3 server token alone cannot open a blank native draft.
+
+**Continue in T3 Code** connects directly to a T3 Code server using orchestration protocol 2. This also works for remote environments. The desktop client must already have access to the target environment.
 
 1. Open **Settings → T3 Code** and select a Harbor environment.
 2. Enter the T3 server URL. Use HTTPS for remote servers or HTTP on loopback, including a local SSH tunnel.
-3. Run `t3 auth pairing create --scope orchestration:read --scope orchestration:operate --json` on that server.
+3. Run `t3 auth pairing create --scope orchestration:read --json` on that server.
 4. Paste the returned `credential` value into **One-time pairing token** and select **Connect T3 Code**.
 5. Open a project’s **Environments** tab. The working directory must match one active T3 project root. Harbor ignores trailing directory separators and preserves the saved path.
 
-**Continue in T3 Code** opens the most recently updated non-archived top-level thread. **New thread** creates a saved empty thread with approval required and sends no prompt. Harbor uses the project model, latest thread model, server default or an available provider model, in that order. If the browser blocks opening the desktop client, click **Open thread again**.
+**Continue in T3 Code** opens the most recently updated non-archived top-level thread. If the browser blocks opening the desktop client, click **Open thread again**.
 
 Each environment needs its own pairing. Harbor reads the server ID automatically. To restrict an environment to a specific ID, set **T3 Code environment ID** in **Edit environment** before pairing. Harbor verifies the ID before sending the access token. T3 credentials stay in browser session storage for this tab and account. **Disconnect** or signing out clears the local connection. Revoke server access in T3 Code. If the token expires, disconnect and pair again.
 

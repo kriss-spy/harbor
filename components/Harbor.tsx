@@ -3017,6 +3017,8 @@ export function Harbor({ startInSample = false }: { startInSample?: boolean }) {
                               <T3Launch
                                 key={JSON.stringify([layoutKey, l.id, w.path])}
                                 environment={l}
+                                projectId={selected.id}
+                                copyId={w.id}
                                 scope={layoutKey}
                                 path={w.path}
                                 settings={() => {

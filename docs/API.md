@@ -152,7 +152,7 @@ Provider references: [Obsidian directory](https://github.com/obsidianmd/obsidian
 
 ## T3 Code session references
 
-Session creation/PATCH, metadata imports, folder links and portable imports accept `provider:"T3 Code"` alongside Codex and OpenCode. T3 thread IDs use the existing `reference` field. Imported identity remains project + location + provider + real profile path + reference. Context and export preserve the provider, profile and metadata provenance. No schema migration is required. Discovery is local and read-only; the hosted API does not open T3 databases or receive transcripts. T3 Code has no companion launch capability.
+Session creation/PATCH, metadata imports, folder links and portable imports accept `provider:"T3 Code"` alongside Codex and OpenCode. T3 thread IDs use the existing `reference` field. Imported identity remains project + location + provider + real profile path + reference. Context and export preserve the provider, profile and metadata provenance. No schema migration is required. Discovery is local and read-only; the hosted API does not open T3 databases or receive transcripts. The companion’s `t3` capability opens a local checkout in a native draft. It cannot resume a session.
 
 ## Installation updates
 

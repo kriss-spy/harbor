@@ -1,9 +1,6 @@
 import { z } from "zod";
 
 const id = z.string().regex(/^[\w:-]+$/);
-const model = z
-  .object({ instanceId: z.string().min(1), model: z.string().min(1) })
-  .passthrough();
 const descriptor = z.object({
   environmentId: id,
   orchestrationProtocolVersion: z.literal(2),
@@ -14,7 +11,6 @@ const shell = z.object({
       id,
       workspaceRoot: z.string(),
       archivedAt: z.string().nullish(),
-      defaultModelSelection: model.nullish(),
     }),
   ),
   threads: z.array(z.unknown()),
@@ -26,7 +22,6 @@ const thread = z.object({
     .min(1)
     .refine((value) => value !== "." && value !== ".."),
   projectId: id,
-  modelSelection: model.nullish(),
   updatedAt: z.string(),
   archivedAt: z.string().nullish(),
   lineage: z.object({ parentThreadId: z.string().nullish() }).nullish(),
@@ -63,7 +58,7 @@ async function request(
   body?: URLSearchParams,
 ) {
   const response = await fetch(origin + path, {
-    method: body || path.includes("websocket-ticket") ? "POST" : "GET",
+    method: body ? "POST" : "GET",
     body,
     headers: token
       ? { Authorization: "Bearer " + token, "x-t3-orchestration-protocol": "2" }
@@ -83,7 +78,7 @@ async function request(
       path === "/oauth/token"
         ? "Pairing failed. Generate a fresh T3 Code pairing token."
         : [401, 403].includes(response.status)
-          ? "Reconnect in Settings with read and operate permissions."
+          ? "Reconnect in Settings with read permission."
           : "T3 Code request failed (HTTP " + response.status + ").",
     );
   return response.json();
@@ -118,7 +113,7 @@ export async function pair(
         "urn:t3:params:oauth:token-type:environment-bootstrap",
       requested_token_type: "urn:ietf:params:oauth:token-type:access_token",
       client_label: "Harbor",
-      scope: "orchestration:read orchestration:operate",
+      scope: "orchestration:read",
     }),
   );
   const token = z
@@ -174,116 +169,12 @@ export function resolveProject(input: unknown, path: string) {
   return { project, latest };
 }
 
-async function rpc(c: Connection, tag: string, payload: unknown) {
-  const { ticket } = z
-    .object({ ticket: z.string().min(1) })
-    .parse(await request(c.origin, "/api/auth/websocket-ticket/rpc", c.token));
-  const url = new URL("/ws", c.origin);
-  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-  url.search = new URLSearchParams({
-    orchestrationProtocol: "2",
-    wsTicket: ticket,
-  }).toString();
-  return new Promise<unknown>((resolve, reject) => {
-    const socket = new WebSocket(url);
-    const finish = (error?: string, value?: unknown) => {
-      clearTimeout(timer);
-      socket.onclose = null;
-      socket.close();
-      if (error) reject(new Error(error));
-      else resolve(value);
-    };
-    const timer = setTimeout(
-      () =>
-        finish(
-          "T3 Code timed out. Try Continue before creating another thread.",
-        ),
-      15000,
-    );
-    socket.onclose = () =>
-      finish(
-        "T3 Code disconnected. Try Continue before creating another thread.",
-      );
-    socket.onopen = () =>
-      socket.send(
-        JSON.stringify({ _tag: "Request", id: "1", tag, payload, headers: [] }),
-      );
-    socket.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(event.data);
-        if (msg._tag !== "Exit" || msg.requestId !== "1") return;
-        if (msg.exit._tag !== "Success")
-          return finish(
-            "T3 Code rejected the request. Check permissions and project settings.",
-          );
-        finish(undefined, msg.exit.value);
-      } catch {
-        finish("Unexpected response from T3 Code.");
-      }
-    };
-  });
-}
-const config = z.object({
-  environment: z.object({ environmentId: id }),
-  settings: z.object({ defaultModelSelection: model.nullish() }),
-  providers: z.array(
-    z.object({
-      instanceId: z.string(),
-      enabled: z.boolean(),
-      installed: z.boolean(),
-      models: z.array(
-        z.object({
-          slug: z.string(),
-          isDefault: z.boolean().optional(),
-          isLegacy: z.boolean().optional(),
-        }),
-      ),
-    }),
-  ),
-});
-async function defaultModel(c: Connection) {
-  const data = config.parse(await rpc(c, "server.getConfig", {}));
-  if (data.environment.environmentId !== c.environmentId)
-    throw new Error("T3 Code environment changed.");
-  if (data.settings.defaultModelSelection)
-    return data.settings.defaultModelSelection;
-  for (const p of data.providers) {
-    if (!p.enabled || !p.installed) continue;
-    const choice =
-      p.models.find((m) => m.isDefault) ?? p.models.find((m) => !m.isLegacy);
-    if (choice) return { instanceId: p.instanceId, model: choice.slug };
-  }
-  throw new Error("Set a default model in T3 Code first.");
-}
-export async function threadLink(c: Connection, path: string, create: boolean) {
+export async function threadLink(c: Connection, path: string) {
   await identify(c.origin, c.environmentId);
-  const { project, latest } = resolveProject(
+  const { latest } = resolveProject(
     await request(c.origin, "/api/orchestration/shell", c.token),
     path,
   );
-  let threadId = latest?.id;
-  if (create) {
-    threadId = crypto.randomUUID();
-    await rpc(c, "orchestration.dispatchCommand", {
-      type: "thread.create",
-      createdBy: "user",
-      creationSource: "web",
-      commandId: crypto.randomUUID(),
-      threadId,
-      projectId: project.id,
-      title: "New thread",
-      modelSelection:
-        project.defaultModelSelection ??
-        latest?.modelSelection ??
-        (await defaultModel(c)),
-      runtimeMode: "approval-required",
-      interactionMode: "default",
-      branch: null,
-      worktreePath: null,
-      createdAt: new Date().toISOString(),
-    });
-  }
-  if (!threadId)
-    throw new Error("No previous thread. Choose New thread to start one.");
-  return `t3code://threads/${encodeURIComponent(c.environmentId)}/${encodeURIComponent(threadId)}`;
+  if (!latest) throw new Error("No previous thread in this project.");
+  return `t3code://threads/${encodeURIComponent(c.environmentId)}/${encodeURIComponent(latest.id)}`;
 }

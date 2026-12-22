@@ -3,6 +3,11 @@ import { useState, useRef, useEffect } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import type { Location } from "@/lib/domain";
 import { pair, threadLink, type Connection } from "@/lib/t3-client";
+import {
+  checkDraftConnection,
+  openDraft,
+  type DraftConnection,
+} from "./t3Draft";
 import { Select } from "./Select";
 
 const prefix = "harbor:t3:";
@@ -25,6 +30,94 @@ function read(scope: string, location: Location): Connection | null {
   } catch {
     return null;
   }
+}
+function readDraft(key: string): DraftConnection | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+}
+function DraftSettings({
+  storage,
+  locationId,
+  environmentId,
+}: {
+  storage: string;
+  locationId: string;
+  environmentId?: string;
+}) {
+  const [connected, setConnected] = useState(() => !!readDraft(storage));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <div>
+      <h3>New thread on this computer</h3>
+      <p>
+        Run <code>harbor companion serve</code> with the <code>t3</code>{" "}
+        capability on this computer. The companion key stays in this tab until
+        you disconnect or sign out.
+      </p>
+      {connected ? (
+        <button
+          type="button"
+          className="text-button"
+          onClick={() => {
+            sessionStorage.removeItem(storage);
+            setConnected(false);
+          }}
+        >
+          Disconnect companion
+        </button>
+      ) : (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const data = new FormData(e.currentTarget);
+            const connection = {
+              port: String(data.get("port")),
+              key: String(data.get("key")).trim(),
+            };
+            setBusy(true);
+            setError("");
+            try {
+              await checkDraftConnection(connection, locationId, environmentId);
+              sessionStorage.setItem(storage, JSON.stringify(connection));
+              setConnected(true);
+            } catch (err) {
+              setError(errorText(err));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <div className="form-grid">
+            <label className="field">
+              Local port
+              <input
+                name="port"
+                defaultValue="4318"
+                required
+                inputMode="numeric"
+              />
+            </label>
+            <label className="field">
+              Companion pairing key
+              <input name="key" type="password" autoComplete="off" required />
+            </label>
+          </div>
+          {error && (
+            <p role="alert" className="inline-error">
+              {error}
+            </p>
+          )}
+          <button className="button secondary" disabled={busy}>
+            {busy ? "Connecting…" : "Connect companion"}
+          </button>
+        </form>
+      )}
+    </div>
+  );
 }
 function errorText(e: unknown) {
   return e instanceof Error && e.name === "Error"
@@ -53,9 +146,8 @@ export function T3Settings({
     <details className="settings-section" id="t3-settings" open={!!initial}>
       <summary>T3 Code</summary>
       <p>
-        Connect each environment once per browser tab. All projects with
-        matching working directories share the connection. Reload keeps it.
-        Signing out clears it.
+        Each connection applies to all projects in the selected environment for
+        this browser tab.
       </p>
       {!target ? (
         <p>Add an environment first.</p>
@@ -78,6 +170,13 @@ export function T3Settings({
               ))}
             </Select>
           </label>
+          <DraftSettings
+            key={target.id}
+            storage={storageKey(scope, target) + ":draft"}
+            locationId={target.id}
+            environmentId={target.t3EnvironmentId || connection?.environmentId}
+          />
+          <h3>Continue in T3 Code</h3>
           {connection ? (
             <div className="t3-connection">
               <p role="status">
@@ -153,8 +252,7 @@ export function T3Settings({
                 token field.
               </p>
               <code className="t3-command">
-                t3 auth pairing create --scope orchestration:read --scope
-                orchestration:operate --json
+                t3 auth pairing create --scope orchestration:read --json
               </code>
               {error && (
                 <p role="alert" className="inline-error">
@@ -175,11 +273,15 @@ export function T3Launch({
   scope,
   environment,
   path,
+  projectId,
+  copyId,
   settings,
 }: {
   scope: string;
   environment: Location;
   path: string;
+  projectId: string;
+  copyId: string;
   settings: () => void;
 }) {
   const c = read(scope, environment);
@@ -193,22 +295,29 @@ export function T3Launch({
       active.current = false;
     };
   }, []);
-  if (
-    !c ||
-    (environment.t3EnvironmentId &&
-      c.environmentId !== environment.t3EnvironmentId)
-  )
-    return (
-      <button className="text-button" onClick={settings}>
-        Connect T3 Code in Settings
-      </button>
-    );
-  async function open(connection: Connection, create: boolean) {
+  const draft = readDraft(storageKey(scope, environment) + ":draft");
+  const paired =
+    c &&
+    (!environment.t3EnvironmentId ||
+      c.environmentId === environment.t3EnvironmentId);
+  async function open(create: boolean) {
     setBusy(true);
     setError("");
     setLink("");
     try {
-      const url = await threadLink(connection, path, create);
+      if (create) {
+        if (!draft) return;
+        await openDraft(
+          draft,
+          environment.id,
+          environment.t3EnvironmentId || c?.environmentId,
+          projectId,
+          copyId,
+        );
+        return;
+      }
+      if (!c) return;
+      const url = await threadLink(c, path);
       if (active.current) {
         setLink(url);
         window.location.assign(url);
@@ -224,17 +333,23 @@ export function T3Launch({
       <button
         className="text-button"
         disabled={busy}
-        onClick={() => void open(c, false)}
+        onClick={paired ? () => void open(false) : settings}
       >
-        Continue in T3 Code <ArrowUpRight size={14} />
+        {paired ? (
+          <>
+            Continue in T3 Code <ArrowUpRight size={14} />
+          </>
+        ) : (
+          "Connect T3 Code in Settings"
+        )}
       </button>
       <button
         className="text-button"
         disabled={busy}
-        onClick={() => void open(c, true)}
+        onClick={draft ? () => void open(true) : settings}
       >
         <Plus size={14} />
-        New thread
+        {draft ? "New thread" : "Set up local drafts"}
       </button>
       {busy && <small role="status">Contacting T3 Code…</small>}
       {error && (

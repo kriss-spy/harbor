@@ -1,3 +1,4 @@
+import { openDraft } from "../components/t3Draft";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -60,7 +61,7 @@ test("a different T3 environment never receives the pairing credential or bearer
     Response.json({ environmentId: "wrong", orchestrationProtocolVersion: 2 }),
   );
   await assert.rejects(pair(connection.origin, "temporary", "env"), /mismatch/);
-  await assert.rejects(threadLink(connection, "/work", true), /mismatch/);
+  await assert.rejects(threadLink(connection, "/work"), /mismatch/);
   assert.equal(mock.mock.callCount(), 2);
   for (const call of mock.mock.calls) {
     const [url, options] = call.arguments as unknown as [string, RequestInit];
@@ -89,75 +90,16 @@ test("Continue reads the existing thread without a mutation and never creates a 
     },
   );
   assert.equal(
-    await threadLink(connection, "/work", false),
+    await threadLink(connection, "/work"),
     "t3code://threads/env/latest",
   );
   threads = [{ ...latest, id: "v2:import:repo.name%2Ftopic" }];
   assert.equal(
-    await threadLink(connection, "/work", false),
+    await threadLink(connection, "/work"),
     "t3code://threads/env/v2%3Aimport%3Arepo.name%252Ftopic",
   );
   threads = [];
-  await assert.rejects(
-    threadLink(connection, "/work", false),
-    /No previous thread/,
-  );
-});
-
-test("New thread targets the matched project without a prompt or agent run", async (t) => {
-  const selection = { instanceId: "test", model: "test-model" };
-  t.mock.method(globalThis, "fetch", async (url: string) => {
-    if (url.endsWith("environment"))
-      return Response.json({
-        environmentId: "env",
-        orchestrationProtocolVersion: 2,
-      });
-    if (url.endsWith("shell"))
-      return Response.json({
-        projects: [{ ...project, defaultModelSelection: selection }],
-        threads: [],
-      });
-    assert.equal(url, "https://t3.example/api/auth/websocket-ticket/rpc");
-    return Response.json({ ticket: "one-use" });
-  });
-  const original = globalThis.WebSocket;
-  t.after(() => {
-    globalThis.WebSocket = original;
-  });
-  let request;
-  class FakeSocket {
-    onopen?: () => void;
-    onmessage?: (message: { data: string }) => void;
-    constructor(url: URL) {
-      assert.equal(url.origin, "wss://t3.example");
-      assert.equal(url.searchParams.get("wsTicket"), "one-use");
-      queueMicrotask(() => this.onopen?.());
-    }
-    send(data: string) {
-      request = JSON.parse(data);
-      this.onmessage?.({
-        data: JSON.stringify({
-          _tag: "Exit",
-          requestId: "1",
-          exit: { _tag: "Success", value: { sequence: 2 } },
-        }),
-      });
-    }
-    close() {}
-  }
-  globalThis.WebSocket = FakeSocket as unknown as typeof WebSocket;
-  const link = await threadLink(connection, "/work", true);
-  const { tag, payload } = request as unknown as {
-    tag: string;
-    payload: Record<string, unknown>;
-  };
-  assert.equal(tag, "orchestration.dispatchCommand");
-  assert.equal(payload.type, "thread.create");
-  assert.equal(payload.projectId, project.id);
-  assert.equal(payload.runtimeMode, "approval-required");
-  assert.deepEqual(payload.modelSelection, selection);
-  assert.ok(!("initialMessage" in payload));
-  assert.equal(link, "t3code://threads/env/" + payload.threadId);
+  await assert.rejects(threadLink(connection, "/work"), /No previous thread/);
 });
 
 test("unrelated T3 records cannot block the selected project", () => {
@@ -208,4 +150,35 @@ test("T3 matches trailing directory separators without guessing between roots", 
   assert.throws(() => lookup(root, root, root + "/"), /exact/);
   assert.throws(() => lookup(root + "\\", root), /exact/);
   assert.throws(() => lookup(root + "/", root.toLowerCase()), /exact/);
+});
+
+test("Native drafts only launch the registered working copy on the matching companion", async (t) => {
+  const local = { port: "4318", key: "dummy" };
+  let status = {
+    locationId: "host",
+    t3EnvironmentId: "env",
+    capabilities: ["t3"],
+  };
+  const launches: unknown[] = [];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: string, options: RequestInit) => {
+      if (url === "http://127.0.0.1:4318/status") return Response.json(status);
+      assert.equal(url, "http://127.0.0.1:4318/launch");
+      launches.push(JSON.parse(String(options.body)));
+      return Response.json({ launched: true });
+    },
+  );
+  const run = () => openDraft(local, "host", "env", "project", "copy");
+  await run();
+  status.t3EnvironmentId = "remote";
+  await assert.rejects(run(), /another environment/);
+  status = { ...status, t3EnvironmentId: "env", locationId: "other" };
+  await assert.rejects(run(), /another environment/);
+  status = { ...status, locationId: "host", capabilities: [] };
+  await assert.rejects(run(), /capability/);
+  assert.deepEqual(launches, [
+    { projectId: "project", copyId: "copy", capability: "t3" },
+  ]);
 });
