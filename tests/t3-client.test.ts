@@ -1,4 +1,12 @@
 import { openDraft } from "../components/t3Draft";
+import {
+  clearStoredT3Connections,
+  readStoredJson,
+  removeStoredKey,
+  t3StorageKey,
+  writeStoredJson,
+  type StorageLike,
+} from "../components/t3Storage";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -181,4 +189,59 @@ test("Native drafts only launch the registered working copy on the matching comp
   assert.deepEqual(launches, [
     { projectId: "project", copyId: "copy", capability: "t3" },
   ]);
+});
+
+function memoryStorage(initial: Record<string, string> = {}): StorageLike {
+  const map = new Map(Object.entries(initial));
+  return {
+    get length() {
+      return map.size;
+    },
+    key(index: number) {
+      return Array.from(map.keys())[index] ?? null;
+    },
+    getItem(key: string) {
+      return map.get(key) ?? null;
+    },
+    setItem(key: string, value: string) {
+      map.set(key, value);
+    },
+    removeItem(key: string) {
+      map.delete(key);
+    },
+  };
+}
+
+test("T3 connections persist in local storage, migrate legacy session entries, and clear on sign-out", () => {
+  const local = memoryStorage({ unrelated: "keep" });
+  const key = t3StorageKey("account", "loc-1");
+  const draftKey = t3StorageKey("account", "loc-1", ":draft");
+  const legacy = memoryStorage({
+    [key]: JSON.stringify(connection),
+    other: "keep-session",
+  });
+
+  // Reading migrates a legacy sessionStorage entry into localStorage.
+  assert.deepEqual(readStoredJson(key, local, legacy), connection);
+  assert.equal(local.getItem(key), JSON.stringify(connection));
+  assert.equal(legacy.getItem(key), null);
+
+  // Writing persists in localStorage and removes any stale legacy entry.
+  const draft = { port: "4318", key: "secret" };
+  legacy.setItem(draftKey, JSON.stringify({ port: "4318", key: "old" }));
+  writeStoredJson(draftKey, draft, local, legacy);
+  assert.deepEqual(readStoredJson(draftKey, local, legacy), draft);
+  assert.equal(legacy.getItem(draftKey), null);
+
+  // Removing clears a single connection from both stores.
+  removeStoredKey(draftKey, local, legacy);
+  assert.equal(readStoredJson(draftKey, local, legacy), null);
+
+  // Sign-out clears all harbor:t3: keys from both stores without touching unrelated keys.
+  legacy.setItem(draftKey, JSON.stringify(draft));
+  clearStoredT3Connections(local, legacy);
+  assert.equal(local.getItem(key), null);
+  assert.equal(legacy.getItem(draftKey), null);
+  assert.equal(local.getItem("unrelated"), "keep");
+  assert.equal(legacy.getItem("other"), "keep-session");
 });

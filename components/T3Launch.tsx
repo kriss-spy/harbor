@@ -8,35 +8,40 @@ import {
   openDraft,
   type DraftConnection,
 } from "./t3Draft";
+import {
+  T3_STORAGE_PREFIX,
+  clearStoredT3Connections,
+  readStoredJson,
+  removeStoredKey,
+  t3StorageKey,
+  writeStoredJson,
+} from "./t3Storage";
 import { Select } from "./Select";
 
-const prefix = "harbor:t3:";
 export function clearT3Connections() {
-  try {
-    for (const k of Object.keys(sessionStorage))
-      if (k.startsWith(prefix)) sessionStorage.removeItem(k);
-  } catch {
-    /* Storage disabled */
-  }
+  clearStoredT3Connections();
 }
 function storageKey(scope: string, location: Location) {
-  return prefix + JSON.stringify([scope, location.id]);
+  return t3StorageKey(scope, location.id);
 }
 function read(scope: string, location: Location): Connection | null {
-  try {
-    return JSON.parse(
-      sessionStorage.getItem(storageKey(scope, location)) ?? "null",
-    );
-  } catch {
-    return null;
-  }
+  return readStoredJson<Connection>(storageKey(scope, location));
 }
 function readDraft(key: string): DraftConnection | null {
-  try {
-    return JSON.parse(sessionStorage.getItem(key) ?? "null");
-  } catch {
-    return null;
-  }
+  return readStoredJson<DraftConnection>(key);
+}
+function useT3StorageSync(onSync: () => void) {
+  const latest = useRef(onSync);
+  latest.current = onSync;
+  useEffect(() => {
+    function handleStorage(e: StorageEvent) {
+      if (e.key === null || e.key.startsWith(T3_STORAGE_PREFIX)) {
+        latest.current();
+      }
+    }
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
 }
 function DraftSettings({
   storage,
@@ -50,20 +55,20 @@ function DraftSettings({
   const [connected, setConnected] = useState(() => !!readDraft(storage));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  useT3StorageSync(() => setConnected(!!readDraft(storage)));
   return (
     <div>
       <h3>New thread on this computer</h3>
       <p>
         Run <code>harbor companion serve</code> with the <code>t3</code>{" "}
-        capability on this computer. The companion key stays in this tab until
-        you disconnect or sign out.
+        capability on this computer.
       </p>
       {connected ? (
         <button
           type="button"
           className="text-button"
           onClick={() => {
-            sessionStorage.removeItem(storage);
+            removeStoredKey(storage);
             setConnected(false);
           }}
         >
@@ -82,7 +87,7 @@ function DraftSettings({
             setError("");
             try {
               await checkDraftConnection(connection, locationId, environmentId);
-              sessionStorage.setItem(storage, JSON.stringify(connection));
+              writeStoredJson(storage, connection);
               setConnected(true);
             } catch (err) {
               setError(errorText(err));
@@ -140,14 +145,17 @@ export function T3Settings({
   const [connections, setConnections] = useState(
     () => new Map(locations.map((l) => [l.id, read(scope, l)])),
   );
+  useT3StorageSync(() =>
+    setConnections(new Map(locations.map((l) => [l.id, read(scope, l)]))),
+  );
   const target = locations.find((l) => l.id === selected) ?? locations[0];
   const connection = target && connections.get(target.id);
   return (
     <details className="settings-section" id="t3-settings" open={!!initial}>
       <summary>T3 Code</summary>
       <p>
-        Each connection applies to all projects in the selected environment for
-        this browser tab.
+        Each connection applies to all projects in the selected environment in
+        this browser until you disconnect or sign out.
       </p>
       {!target ? (
         <p>Add an environment first.</p>
@@ -189,7 +197,7 @@ export function T3Settings({
                 type="button"
                 className="text-button"
                 onClick={() => {
-                  sessionStorage.removeItem(storageKey(scope, target));
+                  removeStoredKey(storageKey(scope, target));
                   setConnections((old) => new Map(old).set(target.id, null));
                   setError("");
                 }}
@@ -212,10 +220,7 @@ export function T3Settings({
                     String(data.get("token")),
                     target.t3EnvironmentId,
                   );
-                  sessionStorage.setItem(
-                    storageKey(scope, target),
-                    JSON.stringify(connection),
-                  );
+                  writeStoredJson(storageKey(scope, target), connection);
                   form.reset();
                   setConnections((old) =>
                     new Map(old).set(target.id, connection),
@@ -248,8 +253,8 @@ export function T3Settings({
                 </label>
               </div>
               <p>
-                Run this on the T3 server. Paste the credential value into the
-                token field.
+                Run this on the T3 server once and paste the credential value.
+                Harbor exchanges it for a saved browser connection.
               </p>
               <code className="t3-command">
                 t3 auth pairing create --scope orchestration:read --json
@@ -284,6 +289,8 @@ export function T3Launch({
   copyId: string;
   settings: () => void;
 }) {
+  const [, setSyncTick] = useState(0);
+  useT3StorageSync(() => setSyncTick((n) => n + 1));
   const c = read(scope, environment);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

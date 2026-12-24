@@ -53,7 +53,7 @@ Directory means the provider's recorded current location, not proof of every pro
 
 1. Configure the [local companion](#harbor-local-companion) for the working copy’s environment. Include `t3` in the capabilities and start `harbor companion serve` on the desktop computer.
 2. In the project’s **Environments** tab, choose **Set up local drafts**.
-3. Enter the companion port and pairing key under **New thread on this computer**. Select **Connect companion**. This key gives access to the companion’s enabled capabilities. Harbor stores it in this tab until disconnect or sign-out.
+3. Enter the companion port and pairing key under **New thread on this computer**. Select **Connect companion**. This key gives access to the companion’s enabled capabilities. Harbor stores it in this browser until disconnect or sign-out.
 4. Go back to **Environments** and select **New thread**. All working copies in that environment share the connection. A T3 server token alone cannot open a blank native draft.
 
 **Continue in T3 Code** connects directly to a T3 Code server using orchestration protocol 2. This also works for remote environments. The desktop client must already have access to the target environment.
@@ -66,7 +66,7 @@ Directory means the provider's recorded current location, not proof of every pro
 
 **Continue in T3 Code** opens the most recently updated non-archived top-level thread. If the browser blocks opening the desktop client, click **Open thread again**.
 
-Each environment needs its own pairing. Harbor reads the server ID automatically. To restrict an environment to a specific ID, set **T3 Code environment ID** in **Edit environment** before pairing. Harbor verifies the ID before sending the access token. T3 credentials stay in browser session storage for this tab and account. **Disconnect** or signing out clears the local connection. Revoke server access in T3 Code. If the token expires, disconnect and pair again.
+Each environment needs its own pairing. Harbor reads the server ID automatically. To restrict an environment to a specific ID, set **T3 Code environment ID** in **Edit environment** before pairing. Harbor verifies the ID before sending the access token. T3 credentials stay in browser local storage for this browser and account. **Disconnect** or signing out clears the local connection. Revoke server access in T3 Code. If the token expires, disconnect and pair again.
 
 ### Local companion launches
 
